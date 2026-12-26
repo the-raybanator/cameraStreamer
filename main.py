@@ -468,6 +468,9 @@ class DSLRRecorderApp:
 
         if getattr(sys, "frozen", False):  # running as an exe
             base_dir = os.path.dirname(sys.executable)
+            # If the exe is in Releases, save in the project folder above it
+            if os.path.basename(base_dir).lower() == "releases":
+                base_dir = os.path.dirname(base_dir)
         else:
             base_dir = os.path.dirname(os.path.abspath(__file__))
 
