@@ -31,6 +31,10 @@ EXCLUDED_AUDIO_KEYWORDS = (
     "headphones (",
 )
 
+COLOR_ERROR = "#ff5c5c"
+COLOR_WORKING = "#ffd60a"  # yellow
+COLOR_SUCCESS = "#32ff32"  # lime green
+
 user32 = ctypes.windll.user32
 EnumWindowsProc = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
 SW_RESTORE = 9
@@ -267,6 +271,7 @@ class DSLRRecorderApp:
         self.blink_job = None
         self.stop_audio_event = threading.Event()
         self.audio_thread = None
+        self.mic_failed = False
         self.mic_devices = {}
 
         style = ttk.Style()
@@ -413,12 +418,12 @@ class DSLRRecorderApp:
         cursor="hand2",
         )
         self.rec_btn.pack()
-        # --- 7. Error-only label ---
+        # --- 7. Status / error label ---
         self.error_lbl = tk.Label(
         controls,
         text="",
         bg="#1e1e1e",
-        fg="#ff5c5c",
+        fg=COLOR_ERROR,
         font=("Segoe UI", 8, "bold"),
         wraplength=250,
         justify="center",
@@ -505,8 +510,11 @@ class DSLRRecorderApp:
         if not ok:
             self.show_error(f"Init Error: {msg}")
 
+    def show_status(self, text, color):
+        self.root.after(0, lambda: self.error_lbl.configure(text=text, fg=color))
+
     def show_error(self, text):
-        self.root.after(0, lambda: self.error_lbl.configure(text=text))
+        self.show_status(text, COLOR_ERROR)
 
     def clear_error(self):
         self.root.after(0, lambda: self.error_lbl.configure(text=""))
@@ -557,12 +565,14 @@ class DSLRRecorderApp:
                 ):
                     self.stop_audio_event.wait()
         except Exception as e:
+            self.mic_failed = True
             self.show_error(f"Mic Error: {e}")
 
     def _finalize_take(self, target_dir, started_after, lav_wav_path):
-        """Waits for .mov transfer, stitches or renames to 'XX TRIAL.mp4', and cleans up temp files."""
+        """Waits for .mov transfer and saves the MP4. Returns True only if the file was saved."""
         if not os.path.isdir(DCC_SESSION_DIR):
-            return
+            self.show_error(f"Save failed: folder not found: {DCC_SESSION_DIR}")
+            return False
 
         for _ in range(45):
             time.sleep(1)
@@ -585,11 +595,11 @@ class DSLRRecorderApp:
                         time.sleep(0.5)
                     except Exception as e:
                         self.show_error(f"MOV Move Error: {e}")
-                        return
+                        return False
 
                 if not moved:
                     self.show_error("MOV locked by digiCamControl—check Session1")
-                    return
+                    return False
 
                 final_mp4_path = get_next_trial_path(target_dir)
 
@@ -598,6 +608,7 @@ class DSLRRecorderApp:
                         stitch_av_and_cleanup(temp_mov_path, lav_wav_path, final_mp4_path)
                     except Exception as e:
                         self.show_error(f"Stitch Error: {e}")
+                        return False
                 else:
                     # Camera-only take: rename/remux cleanly to 'XX TRIAL.mp4' without re-encoding
                     try:
@@ -618,7 +629,15 @@ class DSLRRecorderApp:
                             os.remove(temp_mov_path)
                     except Exception as e:
                         self.show_error(f"Camera Save Error: {e}")
-                return
+                        return False
+
+                if os.path.exists(final_mp4_path) and os.path.getsize(final_mp4_path) > 0:
+                    return True
+                self.show_error("Save failed: the MP4 is missing or empty")
+                return False
+
+        self.show_error("Save failed: no video arrived in Session1")
+        return False
 
 
     def toggle_recording(self):
@@ -638,13 +657,28 @@ class DSLRRecorderApp:
             self.show_error(f"Camera Error: {reply}")
 
     def _trigger_camera_stop(self, target_dir, started_after, lav_wav_path):
-        ok, reply = send_dcc_action("StopRecord")
-        if not ok:
-            self.show_error(f"Stop Error: {reply or 'Failed to stop'}")
-        elif reply and "error" in reply.lower():
-            self.show_error(f"Stop Error: {reply}")
+        try:
+            ok, reply = send_dcc_action("StopRecord")
+            if not ok:
+                self.show_error(f"Stop Error: {reply or 'Failed to stop'}")
+            elif reply and "error" in reply.lower():
+                self.show_error(f"Stop Error: {reply}")
 
-        self._finalize_take(target_dir, started_after, lav_wav_path)
+            # If the mic failed, keep the camera's own audio instead of an empty lav file
+            mic_failed = self.mic_failed
+            if mic_failed:
+                lav_wav_path = None
+
+            if self._finalize_take(target_dir, started_after, lav_wav_path):
+                if mic_failed:
+                    self.show_error("Saved with camera audio only (mic failed)")
+                else:
+                    self.show_status("Recording saved successfully!", COLOR_SUCCESS)
+        except Exception as e:
+            self.show_error(f"Save Error: {e}")
+        finally:
+            # Allow the next take only once this one is finished
+            self.root.after(0, lambda: self.rec_btn.configure(state="normal"))
 
     def start_recording(self):
         use_ext_mic = self.add_mic_var.get()
@@ -655,6 +689,7 @@ class DSLRRecorderApp:
             return
 
         self.clear_error()
+        self.mic_failed = False
         self.current_target_dir = self._get_target_folder()
         self.record_start_wall = time.time()
 
@@ -689,7 +724,10 @@ class DSLRRecorderApp:
     def stop_recording(self):
         self.is_recording = False
         self.stop_blinking()
-        self.rec_btn.configure(text="● Start Recording", bg="#d9383a")
+        self.rec_btn.configure(text="● Start Recording", bg="#d9383a", state="disabled")
+        # Show the yellow message the moment Stop is clicked
+        self.error_lbl.configure(text="Compiling recording...", fg=COLOR_WORKING)
+        self.root.update_idletasks()
         self.mic_check.configure(state="normal")
         if self.add_mic_var.get():
             self.mic_dropdown.configure(state="readonly")
