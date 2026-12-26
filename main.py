@@ -14,6 +14,7 @@ from scipy import signal
 from scipy.io import wavfile
 import sounddevice as sd
 import soundfile as sf
+import sys
 
 DCC_EXE = r"C:\Program Files (x86)\digiCamControl\CameraControl.exe"
 DCC_REMOTE_CMD = r"C:\Program Files (x86)\digiCamControl\CameraControlRemoteCmd.exe"
@@ -465,7 +466,11 @@ class DSLRRecorderApp:
         part_num = int(raw_part) if raw_part.isdigit() else 1
         part_folder = f"{part_num:02d}"
 
-        base_dir = os.path.dirname(os.path.abspath(__file__))
+        if getattr(sys, "frozen", False):  # running as an exe
+            base_dir = os.path.dirname(sys.executable)
+        else:
+            base_dir = os.path.dirname(os.path.abspath(__file__))
+
         target_dir = os.path.join(base_dir, "recordings", safe_proj, part_folder)
         os.makedirs(target_dir, exist_ok=True)
         return target_dir

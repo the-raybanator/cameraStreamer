@@ -4,14 +4,15 @@ A small Windows app that records video on a Nikon D3500 and, optionally, audio f
 
 It shows a compact, always-on-top window in the bottom-right corner of your screen with a Start/Stop button and a recording timer.
 
-## Platforms and tools
+## Requirements
 
 | Part | Used for |
 |---|---|
-| Windows | Required. The app uses Windows system calls and `.exe` tools. |
-| Python 3 and Tkinter | The app and its window |
+| Windows | Required to run the app |
 | digiCamControl | Controls the camera over USB |
 | FFmpeg | Audio analysis and creating the MP4 |
+
+You don't need Python to use the app.
 
 ## Hardware
 
@@ -21,13 +22,8 @@ It shows a compact, always-on-top window in the bottom-right corner of your scre
 
 ## Installation
 
-1. **Python 3.** Install from [python.org](https://www.python.org/). Tick "Add Python to PATH" and keep Tkinter selected.
-2. **Python packages:**
-
-   ```
-   pip install numpy scipy sounddevice soundfile
-   ```
-
+1. **Download the app.** Go to [Releases](https://github.com/the-raybanator/streamingTool/releases), open the latest one and download the `.exe`.
+2. **Put it in a folder you can write to**, such as Documents or Desktop.
 3. **FFmpeg.** Install it and add it to your PATH. Check with `ffmpeg -version` in a new terminal.
 4. **digiCamControl.** Install it from [digicamcontrol.com](https://digicamcontrol.com/) in the default location:
 
@@ -41,17 +37,12 @@ It shows a compact, always-on-top window in the bottom-right corner of your scre
    Pictures\digiCamControl\Session1
    ```
 
-   If your paths differ, edit `DCC_EXE`, `DCC_REMOTE_CMD` and `DCC_SESSION_DIR` at the top of the script.
+   If your paths differ, edit `DCC_EXE`, `DCC_REMOTE_CMD` and `DCC_SESSION_DIR` at the top of `main.py` and publish a new release.
 
 ## Usage
 
 1. Turn on the camera and connect it by USB.
-2. Run the script (replace the name with your file's name):
-
-   ```
-   python main.py
-   ```
-
+2. Double-click the downloaded `.exe`.
 3. digiCamControl starts if needed, and live view opens.
 4. To use the lav mic, tick **Add External Mic** and choose it from the list. Press **↻** to refresh the list.
 5. Enter a **Project** name and a **Part** number.
@@ -62,7 +53,7 @@ It shows a compact, always-on-top window in the bottom-right corner of your scre
 
 ## Output
 
-Files are saved next to the script:
+Files are saved next to the app:
 
 ```
 recordings/
