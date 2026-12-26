@@ -216,8 +216,6 @@ def bring_live_view_to_front():
         user32.SetForegroundWindow(hwnd)
         user32.BringWindowToTop(hwnd)
 
-    return bool(found_hwnds)
-
 
 def is_dcc_running():
     res = subprocess.run(
@@ -493,21 +491,19 @@ class DSLRRecorderApp:
 
     def init_camera_background(self):
         if not is_dcc_running():
-            if not os.path.exists(DCC_EXE):
+            if os.path.exists(DCC_EXE):
+                subprocess.Popen([DCC_EXE])
+                time.sleep(5)
+            else:
                 self.show_error("Error: CameraControl.exe not found")
                 return
-            subprocess.Popen([DCC_EXE])
 
-        msg = ""
-        for _ in range(10):
-            time.sleep(2)  # give digiCamControl time to load and find the camera
-            ok, msg = send_dcc_action("LiveViewWnd_Show")
-            time.sleep(1)  # give the window time to appear
-            if bring_live_view_to_front():
-                self.root.after(50, self._reassert_tk_topmost)
-                return
+        ok, msg = send_dcc_action("LiveViewWnd_Show")
+        time.sleep(0.5)
+        self.raise_live_view_below_tk()
 
-        self.show_error(f"Live view didn't open: {msg or 'check the camera connection'}")
+        if not ok:
+            self.show_error(f"Init Error: {msg}")
 
     def show_error(self, text):
         self.root.after(0, lambda: self.error_lbl.configure(text=text))
@@ -632,6 +628,7 @@ class DSLRRecorderApp:
             self.stop_recording()
 
     def _trigger_camera_start(self):
+        send_dcc_action("LiveViewWnd_Show")
         self.raise_live_view_below_tk()
 
         ok, reply = send_dcc_action("StartRecord")
