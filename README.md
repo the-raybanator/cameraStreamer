@@ -49,7 +49,7 @@ It shows a compact, always-on-top window in the bottom-right corner of your scre
 2. Run the script (replace the name with your file's name):
 
    ```
-   python d3500_rec.py
+   python main.py
    ```
 
 3. digiCamControl starts if needed, and live view opens.
