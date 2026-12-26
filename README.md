@@ -22,7 +22,7 @@ You don't need Python to use the app.
 
 ## Installation
 
-1. **Download the app.** Go to [Releases](https://github.com/the-raybanator/streamingTool/releases), open the latest one and download the `.exe`.
+1. **Download the app.** Go to [Releases](https://github.com/the-raybanator/cameraStreamer/releases), open the latest one and download the `.exe`.
 2. **Put it in a folder you can write to**, such as Documents or Desktop.
 3. **FFmpeg.** Install it and add it to your PATH. Check with `ffmpeg -version` in a new terminal.
 4. **digiCamControl.** Install it from [digicamcontrol.com](https://digicamcontrol.com/) in the default location:
